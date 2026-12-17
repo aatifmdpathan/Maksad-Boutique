@@ -8,6 +8,7 @@ import type {
   Order,
   Product,
 } from '../types.ts';
+import { safeJson, withBase } from '../utils/format.ts';
 
 interface ShopFilterPreset {
   category?: string;
@@ -85,8 +86,20 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 const GUEST_CART_KEY = 'maksad_guest_cart_v1';
 const GUEST_WISHLIST_KEY = 'maksad_guest_wishlist_v1';
 
+function normalizeRoute(pathname: string): string {
+  const base = (import.meta.env?.BASE_URL || '/').replace(/\/+$/, '');
+  let p = pathname || '/';
+  if (base && p.startsWith(base)) {
+    p = p.slice(base.length) || '/';
+  }
+  if (p.length > 1 && p.endsWith('/')) {
+    p = p.replace(/\/+$/, '');
+  }
+  return p.startsWith('/') ? p : `/${p}`;
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [route, setRoute] = useState<string>(() => window.location.pathname || '/');
+  const [route, setRoute] = useState<string>(() => normalizeRoute(window.location.pathname));
   const [shopPreset, setShopPreset] = useState<ShopFilterPreset>({});
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -136,19 +149,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [toast]);
 
   const navigate = useCallback((path: string, preset?: ShopFilterPreset) => {
+    const cleanPath = normalizeRoute(path);
     if (preset) {
       setShopPreset(preset);
-    } else if (path === '/shop') {
+    } else if (cleanPath === '/shop') {
       setShopPreset({});
     }
-    setRoute(path);
-    window.history.pushState({}, '', path);
+    setRoute(cleanPath);
+    window.history.pushState({}, '', withBase(cleanPath));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(window.location.pathname || '/');
+      setRoute(normalizeRoute(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -157,10 +171,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const refreshProducts = useCallback(async () => {
     try {
       setLoadingProducts(true);
-      const res = await fetch('/api/products');
+      const res = await fetch(withBase('/api/products'));
       if (res.ok) {
-        const data = (await res.json()) as { products: Product[] };
-        setProducts(data.products);
+        const data = await safeJson<{ products: Product[] }>(res);
+        if (data?.products) {
+          setProducts(data.products);
+        }
       }
     } catch {
       // handled silently
@@ -171,10 +187,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshDeliverySettings = useCallback(async () => {
     try {
-      const res = await fetch('/api/settings/delivery');
+      const res = await fetch(withBase('/api/settings/delivery'));
       if (res.ok) {
-        const data = (await res.json()) as { settings: DeliverySettings };
-        setDeliverySettings(data.settings);
+        const data = await safeJson<{ settings: DeliverySettings }>(res);
+        if (data?.settings) {
+          setDeliverySettings(data.settings);
+        }
       }
     } catch {
       // ignore
@@ -328,15 +346,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!trimmed) return { ok: false, message: 'Enter a coupon code.' };
       try {
         const res = await fetch(
-          `/api/coupons/validate?code=${encodeURIComponent(trimmed)}&subtotal=${cartSubtotal}`
+          withBase(`/api/coupons/validate?code=${encodeURIComponent(trimmed)}&subtotal=${cartSubtotal}`)
         );
-        const data = (await res.json()) as {
+        const data = await safeJson<{
           coupon?: Coupon;
           discount?: number;
           error?: string;
-        };
-        if (!res.ok || !data.coupon) {
-          return { ok: false, message: data.error || 'Invalid coupon code.' };
+        }>(res);
+        if (!res.ok || !data?.coupon) {
+          return { ok: false, message: data?.error || 'Invalid coupon code.' };
         }
         setAppliedCoupon({ coupon: data.coupon, discount: data.discount || 0 });
         return {
@@ -397,12 +415,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const refreshCustomer = useCallback(async () => {
     if (!customerToken) return;
     try {
-      const res = await fetch('/api/auth/me', {
+      const res = await fetch(withBase('/api/auth/me'), {
         headers: { Authorization: `Bearer ${customerToken}` },
       });
       if (res.ok) {
-        const data = (await res.json()) as { customer: CustomerAccount };
-        setCustomer(data.customer);
+        const data = await safeJson<{ customer: CustomerAccount }>(res);
+        if (data?.customer) {
+          setCustomer(data.customer);
+        }
       }
     } catch {
       // ignore

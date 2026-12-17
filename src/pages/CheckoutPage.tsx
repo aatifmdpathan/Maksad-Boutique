@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { PaymentMethod } from '../types.ts';
-import { formatINR, getEstimatedDeliveryWindow, safeImageSrc } from '../utils/format.ts';
+import { formatINR, getEstimatedDeliveryWindow, safeImageSrc, safeJson, withBase } from '../utils/format.ts';
 
 interface FieldErrors {
   [key: string]: string;
@@ -173,7 +173,7 @@ export function CheckoutPage() {
         headers.Authorization = `Bearer ${customerToken}`;
       }
 
-      const res = await fetch('/api/orders', {
+      const res = await fetch(withBase('/api/orders'), {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -208,10 +208,10 @@ export function CheckoutPage() {
         }),
       });
 
-      const data = (await res.json()) as { order?: any; error?: string };
-      if (!res.ok || !data.order) {
-        setSubmitError(data.error || 'Could not place order. Please review your details.');
-        showToast(data.error || 'Order placement failed.', 'error');
+      const data = await safeJson<{ order?: any; error?: string }>(res);
+      if (!res.ok || !data?.order) {
+        setSubmitError(data?.error || 'Could not place order. Please review your details.');
+        showToast(data?.error || 'Order placement failed.', 'error');
         setSubmitting(false);
         return;
       }
@@ -244,7 +244,7 @@ export function CheckoutPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      const intentRes = await fetch('/api/payments/create-intent', {
+      const intentRes = await fetch(withBase('/api/payments/create-intent'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -254,15 +254,15 @@ export function CheckoutPage() {
           couponCode: appliedCoupon?.coupon.code,
         }),
       });
-      const intent = (await intentRes.json()) as {
+      const intent = await safeJson<{
         mode?: 'sandbox' | 'razorpay';
         gatewayOrderId?: string;
         amount?: number;
         keyId?: string;
         error?: string;
-      };
-      if (!intentRes.ok || !intent.gatewayOrderId) {
-        setSubmitError(intent.error || 'Unable to initialize payment.');
+      }>(intentRes);
+      if (!intentRes.ok || !intent?.gatewayOrderId) {
+        setSubmitError(intent?.error || 'Unable to initialize payment.');
         setSubmitting(false);
         return;
       }

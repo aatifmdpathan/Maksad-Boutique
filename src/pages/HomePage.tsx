@@ -92,7 +92,7 @@ export function HomePage() {
       {/* 1. LUXURY HERO BANNER */}
       <section className="relative min-h-[78vh] lg:min-h-[84vh] flex items-end lg:items-center overflow-hidden bg-[#292525]">
         <img
-          src="/src/assets/images/festive_hero_banner_1797438285026.jpg"
+          src={safeImageSrc('/src/assets/images/festive_hero_banner_1797438285026.jpg')}
           alt="Luxury festive Pakistani 3-piece deep burgundy zardozi ensemble by Maksad Boutique in a candlelit heritage courtyard"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-[72%_20%] lg:object-center"
@@ -188,7 +188,7 @@ export function HomePage() {
               className="group relative aspect-[3/4] rounded-2xl overflow-hidden text-left bg-[#292525] cursor-pointer"
             >
               <img
-                src={cat.image}
+                src={safeImageSrc(cat.image)}
                 alt={cat.title}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -323,7 +323,7 @@ export function HomePage() {
           </div>
           <div className="lg:col-span-6 min-h-[320px]">
             <img
-              src="/src/assets/images/atelier_craft_zardozi_1797037252141.jpg"
+              src={safeImageSrc('/src/assets/images/atelier_craft_zardozi_1797037252141.jpg')}
               alt="Artisanal Pakistani zardozi hand embroidery on deep burgundy silk at Maksad Boutique"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"

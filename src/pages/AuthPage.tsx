@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Lock } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { CustomerAccount } from '../types.ts';
+import { safeImageSrc, safeJson, withBase } from '../utils/format.ts';
 
 export function AuthPage() {
   const { loginCustomer, navigate, showToast } = useStore();
@@ -24,18 +25,18 @@ export function AuthPage() {
       const payload =
         mode === 'login' ? { email, password } : { name, email, phone, password };
 
-      const res = await fetch(endpoint, {
+      const res = await fetch(withBase(endpoint), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as {
+      const data = await safeJson<{
         token?: string;
         customer?: CustomerAccount;
         error?: string;
-      };
-      if (!res.ok || !data.token || !data.customer) {
-        setError(data.error || 'Authentication failed.');
+      }>(res);
+      if (!res.ok || !data?.token || !data?.customer) {
+        setError(data?.error || 'Authentication service is unavailable on static hosting.');
         setSubmitting(false);
         return;
       }
@@ -59,7 +60,7 @@ export function AuthPage() {
       <div className="bg-white rounded-3xl overflow-hidden border border-[#292525]/10 grid grid-cols-1 md:grid-cols-2 shadow-sm">
         <div className="relative min-h-[260px] bg-[#641C32]">
           <img
-            src="/src/assets/images/suit_blush_festive_1797037248625.jpg"
+            src={safeImageSrc('/src/assets/images/suit_blush_festive_1797037248625.jpg')}
             alt="Maksad Boutique Luxury Pret"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"

@@ -3,7 +3,7 @@ import { Heart, LogOut, MapPin, Package, Plus, Trash2, User } from 'lucide-react
 import { ProductCard } from '../components/ProductCard.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import type { Order, SavedAddress } from '../types.ts';
-import { formatINR, formatShortDate, safeImageSrc } from '../utils/format.ts';
+import { formatINR, formatShortDate, safeImageSrc, safeJson, withBase } from '../utils/format.ts';
 
 export function AccountPage() {
   const {
@@ -35,11 +35,11 @@ export function AccountPage() {
   useEffect(() => {
     if (!customerToken) return;
     setLoadingOrders(true);
-    fetch('/api/account/orders', {
+    fetch(withBase('/api/account/orders'), {
       headers: { Authorization: `Bearer ${customerToken}` },
     })
-      .then((r) => (r.ok ? r.json() : { orders: [] }))
-      .then((data: { orders: Order[] }) => setOrders(data.orders || []))
+      .then((r) => (r.ok ? safeJson<{ orders: Order[] }>(r) : null))
+      .then((data) => setOrders(data?.orders || []))
       .catch(() => {})
       .finally(() => setLoadingOrders(false));
   }, [customerToken]);
@@ -64,7 +64,7 @@ export function AccountPage() {
   async function handleAddAddress(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const res = await fetch('/api/account/addresses', {
+      const res = await fetch(withBase('/api/account/addresses'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -93,8 +93,8 @@ export function AccountPage() {
         await refreshCustomer();
         showToast('Address saved to your profile.');
       } else {
-        const err = (await res.json()) as { error?: string };
-        showToast(err.error || 'Could not save address.', 'error');
+        const err = await safeJson<{ error?: string }>(res);
+        showToast(err?.error || 'Could not save address.', 'error');
       }
     } catch {
       showToast('Network error.', 'error');

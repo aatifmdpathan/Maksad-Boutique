@@ -30,7 +30,7 @@ import type {
   ProductCategory,
   QrMode,
 } from '../types.ts';
-import { formatINR, formatShortDate, safeImageSrc } from '../utils/format.ts';
+import { formatINR, formatShortDate, safeImageSrc, safeJson } from '../utils/format.ts';
 import { buildProductQrTags } from '../utils/qr.ts';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'customers' | 'coupons' | 'delivery';
@@ -120,8 +120,10 @@ export function AdminPage() {
 
   useEffect(() => {
     fetch('/api/admin/status')
-      .then((r) => r.json())
-      .then((d: { configured: boolean }) => setAdminConfigured(d.configured))
+      .then((r) => (r.ok ? safeJson<{ configured: boolean }>(r) : null))
+      .then((d) => {
+        if (d) setAdminConfigured(d.configured);
+      })
       .catch(() => {})
       .finally(() => setStatusLoading(false));
   }, []);
@@ -190,38 +192,46 @@ export function AdminPage() {
       setAuthError('Passcodes do not match.');
       return;
     }
-    const res = await fetch('/api/admin/claim', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode }),
-    });
-    const data = (await res.json()) as { token?: string; error?: string };
-    if (!res.ok || !data.token) {
-      setAuthError(data.error || 'Could not claim admin access.');
-      return;
+    try {
+      const res = await fetch('/api/admin/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode }),
+      });
+      const data = await safeJson<{ token?: string; error?: string }>(res);
+      if (!res.ok || !data?.token) {
+        setAuthError(data?.error || 'Could not claim admin access.');
+        return;
+      }
+      setAdminConfigured(true);
+      setAdminToken(data.token);
+      setPasscode('');
+      setConfirmPasscode('');
+      showToast('Atelier Admin configured and unlocked.');
+    } catch {
+      setAuthError('Unable to reach server.');
     }
-    setAdminConfigured(true);
-    setAdminToken(data.token);
-    setPasscode('');
-    setConfirmPasscode('');
-    showToast('Atelier Admin configured and unlocked.');
   }
 
   async function handleAdminLogin(e: React.FormEvent) {
     e.preventDefault();
     setAuthError('');
-    const res = await fetch('/api/admin/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode }),
-    });
-    const data = (await res.json()) as { token?: string; error?: string };
-    if (!res.ok || !data.token) {
-      setAuthError(data.error || 'Invalid passcode.');
-      return;
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode }),
+      });
+      const data = await safeJson<{ token?: string; error?: string }>(res);
+      if (!res.ok || !data?.token) {
+        setAuthError(data?.error || 'Invalid passcode.');
+        return;
+      }
+      setAdminToken(data.token);
+      setPasscode('');
+    } catch {
+      setAuthError('Unable to reach server.');
     }
-    setAdminToken(data.token);
-    setPasscode('');
   }
 
   async function handleSaveProduct(e: React.FormEvent) {
@@ -242,8 +252,8 @@ export function AdminPage() {
       await Promise.all([loadAdminData(), refreshProducts()]);
       showToast(isEdit ? 'Product updated.' : 'New ensemble published.');
     } else {
-      const err = (await res.json()) as { error?: string };
-      showToast(err.error || 'Save failed.', 'error');
+      const err = await safeJson<{ error?: string }>(res);
+      showToast(err?.error || 'Save failed.', 'error');
     }
   }
 
@@ -339,8 +349,8 @@ export function AdminPage() {
       await loadAdminData();
       showToast('Coupon created.');
     } else {
-      const err = (await res.json()) as { error?: string };
-      showToast(err.error || 'Could not create coupon.', 'error');
+      const err = await safeJson<{ error?: string }>(res);
+      showToast(err?.error || 'Could not create coupon.', 'error');
     }
   }
 

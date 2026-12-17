@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { safeJson, withBase } from '../utils/format.ts';
 
 export function Footer() {
   const { navigate, showToast } = useStore();
@@ -13,7 +14,7 @@ export function Footer() {
     if (!email.trim()) return;
     setSubmitting(true);
     try {
-      const res = await fetch('/api/newsletter', {
+      const res = await fetch(withBase('/api/newsletter'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -23,8 +24,8 @@ export function Footer() {
         setEmail('');
         showToast('Welcome to the Maksad Private Preview list.');
       } else {
-        const data = (await res.json()) as { error?: string };
-        showToast(data.error || 'Please enter a valid email.', 'error');
+        const data = await safeJson<{ error?: string }>(res);
+        showToast(data?.error || 'Unable to subscribe right now.', 'error');
       }
     } catch {
       showToast('Unable to subscribe right now.', 'error');

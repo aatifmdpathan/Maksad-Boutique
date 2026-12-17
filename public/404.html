@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Maksad Boutique — Luxury Pakistani Women's Fashion</title>
+    <script>
+      // Single Page App redirect for GitHub Pages (root domain: https://aatifmdpathan.github.io/)
+      (function (l) {
+        var pathSegmentsToKeep = 0;
+        var origin = l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '');
+        var basePath = l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/';
+        var routePath = l.pathname
+          .slice(1)
+          .split('/')
+          .slice(pathSegmentsToKeep)
+          .join('/')
+          .replace(/&/g, '~and~');
+        var searchPart = l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '';
+        l.replace(origin + basePath + routePath + searchPart + l.hash);
+      })(window.location);
+    </script>
+  </head>
+  <body></body>
+</html>

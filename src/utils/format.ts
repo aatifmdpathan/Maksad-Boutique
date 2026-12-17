@@ -34,10 +34,35 @@ export function getEstimatedDeliveryWindow(method: 'standard' | 'express'): stri
   return `${addDays(5)} – ${addDays(7)}`;
 }
 
+const BASE_URL = (import.meta.env?.BASE_URL || '/').replace(/\/+$/, '');
+
+export function withBase(path: string): string {
+  if (!path) return BASE_URL || '/';
+  if (path.startsWith('https://') || path.startsWith('http://') || path.startsWith('data:')) {
+    return path;
+  }
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return `${BASE_URL}${clean}`;
+}
+
 export function safeImageSrc(src?: string): string {
-  if (!src) return '/src/assets/images/suit_ivory_chikankari_1797037249382.jpg';
-  if (src.startsWith('/') || src.startsWith('https://') || src.startsWith('http://')) {
+  const fallback = withBase('/src/assets/images/suit_ivory_chikankari_1797037249382.jpg');
+  if (!src) return fallback;
+  if (src.startsWith('https://') || src.startsWith('http://')) {
     return src;
   }
-  return '/src/assets/images/suit_ivory_chikankari_1797037249382.jpg';
+  if (src.startsWith('/')) {
+    return withBase(src);
+  }
+  return fallback;
+}
+
+export async function safeJson<T>(res: Response): Promise<T | null> {
+  try {
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.toLowerCase().includes('application/json')) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
 }

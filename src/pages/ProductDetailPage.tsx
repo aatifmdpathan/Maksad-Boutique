@@ -17,7 +17,7 @@ import { ProductCard } from '../components/ProductCard.tsx';
 import { QrCodeGraphic } from '../components/QrCodeGraphic.tsx';
 import { useStore } from '../context/StoreContext.tsx';
 import type { ClothingSize, Product } from '../types.ts';
-import { formatINR, formatShortDate, safeImageSrc } from '../utils/format.ts';
+import { formatINR, formatShortDate, safeImageSrc, safeJson, withBase } from '../utils/format.ts';
 import { buildProductQrTags } from '../utils/qr.ts';
 
 export function ProductDetailPage({ slug }: { slug: string }) {
@@ -78,9 +78,9 @@ export function ProductDetailPage({ slug }: { slug: string }) {
           .slice(0, 4)
       );
     } else {
-      fetch(`/api/products/${encodeURIComponent(slug)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: { product: Product; related: Product[] } | null) => {
+      fetch(withBase(`/api/products/${encodeURIComponent(slug)}`))
+        .then((r) => (r.ok ? safeJson<{ product: Product; related: Product[] }>(r) : null))
+        .then((data) => {
           if (data?.product) {
             setProduct(data.product);
             setRelated(data.related || []);
@@ -114,7 +114,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
     if (!product) return;
     setSubmittingReview(true);
     try {
-      const res = await fetch(`/api/products/${product.id}/reviews`, {
+      const res = await fetch(withBase(`/api/products/${product.id}/reviews`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -126,8 +126,10 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         }),
       });
       if (res.ok) {
-        const data = (await res.json()) as { product: Product };
-        setProduct(data.product);
+        const data = await safeJson<{ product: Product }>(res);
+        if (data?.product) {
+          setProduct(data.product);
+        }
         setReviewFormOpen(false);
         setRevName('');
         setRevCity('');
@@ -136,8 +138,8 @@ export function ProductDetailPage({ slug }: { slug: string }) {
         refreshProducts();
         showToast('Thank you for sharing your review.');
       } else {
-        const err = (await res.json()) as { error?: string };
-        showToast(err.error || 'Could not submit review.', 'error');
+        const err = await safeJson<{ error?: string }>(res);
+        showToast(err?.error || 'Could not submit review.', 'error');
       }
     } catch {
       showToast('Could not submit review.', 'error');

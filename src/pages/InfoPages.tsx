@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { safeImageSrc, safeJson, withBase } from '../utils/format.ts';
 
 export function AboutPage() {
   const { navigate } = useStore();
@@ -35,7 +36,7 @@ export function AboutPage() {
 
         <div className="lg:col-span-6 rounded-2xl overflow-hidden aspect-[4/3] bg-[#F2ECE3]">
           <img
-            src="/src/assets/images/atelier_craft_zardozi_1797037252141.jpg"
+            src={safeImageSrc('/src/assets/images/atelier_craft_zardozi_1797037252141.jpg')}
             alt="Hand embroidery frame inside Maksad Boutique atelier"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
@@ -58,7 +59,7 @@ export function ContactPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const res = await fetch('/api/contact', {
+      const res = await fetch(withBase('/api/contact'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, phone, subject, message }),
@@ -72,8 +73,8 @@ export function ContactPage() {
         setMessage('');
         showToast('Your message has been received by our concierge.');
       } else {
-        const err = (await res.json()) as { error?: string };
-        showToast(err.error || 'Please check your input.', 'error');
+        const err = await safeJson<{ error?: string }>(res);
+        showToast(err?.error || 'Unable to send message right now.', 'error');
       }
     } catch {
       showToast('Unable to send message right now.', 'error');

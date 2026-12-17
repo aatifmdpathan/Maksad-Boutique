@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Download } from 'lucide-react';
+import { withBase } from '../utils/format.ts';
 
 interface QrCodeGraphicProps {
   value: string;
@@ -21,7 +22,7 @@ export function QrCodeGraphic({
 
   const fullValue =
     value.startsWith('/') && typeof window !== 'undefined'
-      ? `${window.location.origin}${value}`
+      ? `${window.location.origin}${withBase(value)}`
       : value;
 
   useEffect(() => {
