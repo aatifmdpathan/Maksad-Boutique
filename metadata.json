@@ -1,0 +1,6 @@
+{
+  "name": "Maksad Boutique",
+  "description": "Luxury Pakistani women's fashion boutique featuring embroidered 3-piece suits, lawn & chiffon collections, bespoke pret, and seamless checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

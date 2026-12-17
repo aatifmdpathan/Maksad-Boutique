@@ -1,0 +1,43 @@
+export function formatINR(amount: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(Math.round(amount));
+}
+
+export function formatShortDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export function getEstimatedDeliveryWindow(method: 'standard' | 'express'): string {
+  const now = new Date();
+  const addDays = (days: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + days);
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+    }).format(d);
+  };
+  if (method === 'express') {
+    return `${addDays(2)} – ${addDays(3)}`;
+  }
+  return `${addDays(5)} – ${addDays(7)}`;
+}
+
+export function safeImageSrc(src?: string): string {
+  if (!src) return '/src/assets/images/suit_ivory_chikankari_1797037249382.jpg';
+  if (src.startsWith('/') || src.startsWith('https://') || src.startsWith('http://')) {
+    return src;
+  }
+  return '/src/assets/images/suit_ivory_chikankari_1797037249382.jpg';
+}

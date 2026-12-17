@@ -1,0 +1,19 @@
+{
+  "adminCredentialHash": null,
+  "products": [],
+  "coupons": [],
+  "deliverySettings": {
+    "standardFee": 199,
+    "freeShippingThreshold": 4999,
+    "standardEstimateDays": "5–7 business days",
+    "expressFee": 499,
+    "expressEstimateDays": "2–3 business days",
+    "codEnabled": true,
+    "codFee": 0
+  },
+  "customers": [],
+  "orders": [],
+  "contactMessages": [],
+  "newsletterEmails": [],
+  "usedIdempotencyKeys": []
+}
