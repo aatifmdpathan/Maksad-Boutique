@@ -66,3 +66,8 @@ export async function safeJson<T>(res: Response): Promise<T | null> {
     return null;
   }
 }
+
+export function isStaticHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname.endsWith('.github.io');
+}

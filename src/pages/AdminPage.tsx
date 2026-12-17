@@ -30,7 +30,7 @@ import type {
   ProductCategory,
   QrMode,
 } from '../types.ts';
-import { formatINR, formatShortDate, safeImageSrc, safeJson } from '../utils/format.ts';
+import { formatINR, formatShortDate, isStaticHost, safeImageSrc, safeJson } from '../utils/format.ts';
 import { buildProductQrTags } from '../utils/qr.ts';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'customers' | 'coupons' | 'delivery';
@@ -119,6 +119,10 @@ export function AdminPage() {
   const [newCouponDesc, setNewCouponDesc] = useState('');
 
   useEffect(() => {
+    if (isStaticHost()) {
+      setStatusLoading(false);
+      return;
+    }
     fetch('/api/admin/status')
       .then((r) => (r.ok ? safeJson<{ configured: boolean }>(r) : null))
       .then((d) => {

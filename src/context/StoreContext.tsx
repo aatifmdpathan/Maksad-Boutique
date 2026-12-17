@@ -8,7 +8,7 @@ import type {
   Order,
   Product,
 } from '../types.ts';
-import { safeJson, withBase } from '../utils/format.ts';
+import { isStaticHost, safeJson, withBase } from '../utils/format.ts';
 
 interface ShopFilterPreset {
   category?: string;
@@ -92,6 +92,9 @@ function normalizeRoute(pathname: string): string {
   if (base && p.startsWith(base)) {
     p = p.slice(base.length) || '/';
   }
+  if (p === '/index.html') {
+    p = '/';
+  }
   if (p.length > 1 && p.endsWith('/')) {
     p = p.replace(/\/+$/, '');
   }
@@ -169,6 +172,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshProducts = useCallback(async () => {
+    if (isStaticHost()) {
+      setLoadingProducts(false);
+      return;
+    }
     try {
       setLoadingProducts(true);
       const res = await fetch(withBase('/api/products'));
@@ -186,6 +193,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshDeliverySettings = useCallback(async () => {
+    if (isStaticHost()) return;
     try {
       const res = await fetch(withBase('/api/settings/delivery'));
       if (res.ok) {
